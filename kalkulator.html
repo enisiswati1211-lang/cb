@@ -1,0 +1,111 @@
+function rupiah(n){
+    return "Rp " + n.toLocaleString('id-ID');
+}
+
+function hitungTotal(){
+    let p = +document.getElementById('panjang').value || 0;
+    let l = +document.getElementById('lebar').value || 0;
+
+    if(p <= 0 || l <= 0){
+        document.getElementById('error').innerText = 'Panjang dan lebar harus lebih dari 0';
+        return;
+    }
+
+    document.getElementById('error').innerText = '';
+
+    let nama = document.getElementById('nama').value;
+    let bahan = document.getElementById('bahan');
+    let nilai = +bahan.value;
+
+    if(document.getElementById('pakaiPrintcut').checked) nilai++;
+
+    let total = p * l * nilai * 1000;
+    let luas = p * l;
+
+    document.getElementById('labelNama').innerText =
+        nama ? `Total Nota (${nama})` : 'Total Harga';
+
+    document.getElementById('totalHarga').innerText = rupiah(total);
+
+    document.getElementById('summary').innerHTML = `
+        Luas: <b>${luas} cm²</b><br>
+        ${p} × ${l} × ${nilai} × 1000 = <b>${rupiah(total)}</b>
+    `;
+}
+
+function svData(){
+    let p = +panjang.value,
+        l = +lebar.value;
+
+    let bahan = document.getElementById('bahan');
+    let total = document.getElementById('totalHarga').innerText;
+
+    let item = {
+        nama: nama.value || 'Tanpa Nama',
+        detail: `${p}x${l} cm | ${bahan.options[bahan.selectedIndex].text}`,
+        total: total,
+        nominal: p * l * ((+bahan.value) + (pakaiPrintcut.checked ? 1 : 0)) * 1000,
+        tanggal: new Date().toLocaleString('id-ID')
+    };
+
+    let data = JSON.parse(localStorage.getItem('cbsticker_arsip') || '[]');
+    data.push(item);
+
+    localStorage.setItem('cbsticker_arsip', JSON.stringify(data));
+    tampilkanArsip();
+}
+
+function tampilkanArsip(){
+    let data = JSON.parse(localStorage.getItem('cbsticker_arsip') || '[]');
+    let html = '';
+    let grand = 0;
+
+    data.forEach((x, i) => {
+        grand += x.nominal || 0;
+
+        html += `
+        <div class="saved-item">
+            <strong>${x.nama}</strong><br>
+            ${x.detail}<br>
+            <small>${x.tanggal}</small><br>
+            <b>${x.total}</b><br>
+            <button class="small-btn" onclick="hapusItem(${i})">Hapus</button>
+        </div>`;
+    });
+
+    document.getElementById('arsipData').innerHTML = html || 'Belum ada data';
+    document.getElementById('totalArsip').innerText = 'TOTAL: ' + rupiah(grand);
+}
+
+function hapusItem(i){
+    let data = JSON.parse(localStorage.getItem('cbsticker_arsip') || '[]');
+
+    data.splice(i, 1);
+
+    localStorage.setItem('cbsticker_arsip', JSON.stringify(data));
+    tampilkanArsip();
+}
+
+function kirimWA(){
+    let teks =
+        `Nama: ${nama.value || '-'}%0A` +
+        `Ukuran: ${panjang.value}x${lebar.value} cm%0A` +
+        `Total: ${totalHarga.innerText}`;
+
+    window.open(`https://wa.me/?text=${teks}`, '_blank');
+}
+
+function resetForm(){
+    nama.value = '';
+    panjang.value = 25;
+    lebar.value = 8;
+    pakaiPrintcut.checked = false;
+    bahan.value = 7;
+
+    hitungTotal();
+}
+
+window.onload = () => {
+    hitungTotal();
+    tampilkanArsip();
+};
